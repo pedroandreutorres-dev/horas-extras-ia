@@ -8,24 +8,28 @@ import {
 const dashboardInstances = new Map();
 
 const PALETTE = [
-  '#38bdf8', // Sky
-  '#818cf8', // Indigo
-  '#34d399', // Emerald
-  '#fbbf24', // Amber
-  '#f472b6', // Pink
-  '#fb7185', // Rose
-  '#a78bfa'  // Violet
+  '#d97706', // Ámbar
+  '#5eb07a', // Verde salvia
+  '#78716c', // Piedra
+  '#b45309', // Cobre
+  '#a16207', // Ocre
+  '#57534e', // Grafito cálido
+  '#dc6868'  // Terracota suave
 ];
 
-function getThemeColors(theme = 'dark') {
+function getThemeColors(theme = 'light') {
   const isLight = theme === 'light';
   return {
-    text: isLight ? '#1e293b' : '#e2e8f0',
-    muted: isLight ? '#64748b' : '#94a3b8',
-    grid: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.14)',
-    tooltipBg: isLight ? '#ffffff' : '#0f172a',
-    tooltipBorder: isLight ? '#cbd5e1' : '#334155',
-    surface: isLight ? '#ffffff' : '#1e293b'
+    text: isLight ? '#18181b' : '#f3f2ee',
+    muted: isLight ? '#66635b' : '#9e9b93',
+    grid: isLight ? 'rgba(24, 24, 27, 0.08)' : 'rgba(243, 242, 238, 0.09)',
+    tooltipBg: isLight ? '#ffffff' : '#1d1d1b',
+    tooltipBorder: isLight ? '#e2dfd7' : '#2e2e2a',
+    surface: isLight ? '#ffffff' : '#1d1d1b',
+    accent: isLight ? '#b45309' : '#d97706',
+    accentFill: isLight ? 'rgba(180, 83, 9, 0.82)' : 'rgba(217, 119, 6, 0.82)',
+    green: isLight ? '#2e6f40' : '#5eb07a',
+    greenFill: isLight ? 'rgba(46, 111, 64, 0.14)' : 'rgba(94, 176, 122, 0.16)'
   };
 }
 
@@ -73,10 +77,10 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
         type: 'bar',
         label: 'Horas',
         data: monthly.hours,
-        backgroundColor: 'rgba(56, 189, 248, 0.78)',
-        borderColor: '#38bdf8',
+        backgroundColor: colors.accentFill,
+        borderColor: colors.accent,
         borderWidth: 1,
-        borderRadius: 6,
+        borderRadius: 5,
         yAxisID: 'y'
       }
     ];
@@ -86,12 +90,12 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
         type: 'line',
         label: `Importe (${currency})`,
         data: monthly.earnings,
-        borderColor: '#34d399',
-        backgroundColor: 'rgba(52, 211, 153, 0.18)',
-        borderWidth: 2.5,
-        pointRadius: 4,
-        pointBackgroundColor: '#34d399',
-        tension: 0.3,
+        borderColor: colors.green,
+        backgroundColor: colors.greenFill,
+        borderWidth: 2.2,
+        pointRadius: 3.5,
+        pointBackgroundColor: colors.green,
+        tension: 0.25,
         yAxisID: 'y1'
       });
     }
@@ -114,8 +118,8 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
       scales.y1 = {
         position: 'right',
         beginAtZero: true,
-        title: { display: true, text: currency, color: '#34d399', font: { size: 11 } },
-        ticks: { color: '#34d399', font: { size: 11 } },
+        title: { display: true, text: currency, color: colors.green, font: { size: 11 } },
+        ticks: { color: colors.green, font: { size: 11 } },
         grid: { drawOnChartArea: false }
       };
     }
@@ -156,15 +160,15 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
               label: 'Horas',
               data: weekday.hours,
               backgroundColor: [
-                'rgba(56, 189, 248, 0.78)',
-                'rgba(96, 165, 250, 0.78)',
-                'rgba(129, 140, 248, 0.78)',
-                'rgba(167, 139, 250, 0.78)',
-                'rgba(52, 211, 153, 0.78)',
-                'rgba(251, 191, 36, 0.85)',
-                'rgba(251, 113, 133, 0.85)'
+                colors.accentFill,
+                colors.accentFill,
+                colors.accentFill,
+                colors.accentFill,
+                colors.accentFill,
+                'rgba(120, 113, 108, 0.75)',
+                'rgba(120, 113, 108, 0.75)'
               ],
-              borderRadius: 6
+              borderRadius: 5
             }
           ]
         },
@@ -271,11 +275,11 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
       {
         label: 'Horas acumuladas',
         data: cumulative.cumulativeHours,
-        borderColor: '#818cf8',
-        backgroundColor: 'rgba(129, 140, 248, 0.18)',
+        borderColor: colors.accent,
+        backgroundColor: theme === 'light' ? 'rgba(180, 83, 9, 0.12)' : 'rgba(217, 119, 6, 0.14)',
         fill: true,
-        tension: 0.28,
-        pointRadius: cumulative.labels.length > 25 ? 1.5 : 3.5,
+        tension: 0.25,
+        pointRadius: cumulative.labels.length > 25 ? 1.5 : 3,
         yAxisID: 'y'
       }
     ];
@@ -297,17 +301,17 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
       datasets.push({
         label: `Acumulado (${currency})`,
         data: cumulative.cumulativeEarnings,
-        borderColor: '#34d399',
-        backgroundColor: 'rgba(52, 211, 153, 0.08)',
+        borderColor: colors.green,
+        backgroundColor: colors.greenFill,
         fill: false,
-        tension: 0.28,
-        pointRadius: cumulative.labels.length > 25 ? 1.5 : 3.5,
+        tension: 0.25,
+        pointRadius: cumulative.labels.length > 25 ? 1.5 : 3,
         yAxisID: 'y1'
       });
       scales.y1 = {
         position: 'right',
         beginAtZero: true,
-        ticks: { color: '#34d399', font: { size: 11 } },
+        ticks: { color: colors.green, font: { size: 11 } },
         grid: { drawOnChartArea: false }
       };
     }
@@ -364,12 +368,14 @@ export function renderChatChart(canvas, chartConfig, theme = 'dark') {
     return {
       label: ds.label || `Serie ${idx + 1}`,
       data,
-      backgroundColor: chartType === 'line' ? 'rgba(56, 189, 248, 0.16)' : `${color}cc`,
+      backgroundColor: chartType === 'line'
+        ? (theme === 'light' ? 'rgba(180, 83, 9, 0.12)' : 'rgba(217, 119, 6, 0.14)')
+        : `${color}cc`,
       borderColor: color,
       borderWidth: 2,
-      borderRadius: chartType === 'bar' ? 6 : 0,
+      borderRadius: chartType === 'bar' ? 5 : 0,
       fill: chartType === 'line' && rawDatasets.length === 1,
-      tension: 0.28
+      tension: 0.25
     };
   });
 

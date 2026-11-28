@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS = {
   hasEncryptedApiKey: false,
   apiKeyMask: '',
   geminiModel: 'gemini-3.5-flash-lite',
-  theme: 'dark'
+  theme: 'light'
 };
 
 let dbPromise = null;

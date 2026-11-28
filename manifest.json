@@ -1,13 +1,13 @@
 {
-  "name": "Mis Horas Extras & IA",
+  "name": "Mis Horas Extras",
   "short_name": "HorasExtras",
-  "description": "Control de horas extras, gráficas analíticas y asistente Gemini IA local-first para Android.",
+  "description": "Control local de horas extras, estadísticas y consultas analíticas.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#f4f3ef",
+  "theme_color": "#f4f3ef",
   "lang": "es-ES",
   "categories": ["productivity", "finance", "utilities"],
   "icons": [

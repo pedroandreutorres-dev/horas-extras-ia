@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="theme-color" content="#f4f3ef" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Mis Horas Extras & IA</title>
+  <title>Mis Horas Extras</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <link rel="stylesheet" href="./css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 </head>
-<body>
+<body class="light-theme">
   <div class="app-shell">
     <!-- Cabecera superior -->
     <header class="app-header">
@@ -21,16 +21,13 @@
         <img src="./assets/icon.svg" alt="Icono HorasExtras" class="brand-logo" />
         <div>
           <h1 class="brand-title">Mis Horas Extras</h1>
-          <span class="brand-sub" id="header-subtitle">Control local + Gemini IA</span>
         </div>
       </div>
       <div class="header-actions">
         <button type="button" id="btn-install-pwa" class="icon-btn install-btn hidden" title="Instalar app en Android">
-          📲 Instalar
+          Instalar
         </button>
-        <button type="button" id="btn-toggle-theme" class="icon-btn" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
-          🌙
-        </button>
+        <button type="button" id="btn-toggle-theme" class="icon-btn" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema"></button>
       </div>
     </header>
 
@@ -56,13 +53,13 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title" id="form-title">Apuntar horas extras</h2>
-              <p class="card-subtitle">Guarda en 5 segundos. El precio por hora es opcional.</p>
+              <h2 class="card-title" id="form-title">Apuntar horas</h2>
+              <p class="card-subtitle">El precio por hora es opcional.</p>
             </div>
           </div>
 
           <div id="edit-banner" class="edit-banner hidden">
-            <span>✏️ Editando un registro existente</span>
+            <span>Editando registro</span>
             <button type="button" id="btn-cancel-edit" class="btn btn-secondary btn-sm">Cancelar</button>
           </div>
 
@@ -115,10 +112,10 @@
             <div class="field">
               <label>Tipo de hora extra</label>
               <div class="type-selector" id="type-selector">
-                <button type="button" class="type-pill active" data-type="normal">⏱️ Normal</button>
-                <button type="button" class="type-pill" data-type="fin_de_semana">📅 Fin de semana</button>
-                <button type="button" class="type-pill" data-type="festivo">🎉 Festivo</button>
-                <button type="button" class="type-pill" data-type="nocturna">🌙 Nocturna</button>
+                <button type="button" class="type-pill active" data-type="normal"><span class="type-dot"></span>Normal</button>
+                <button type="button" class="type-pill" data-type="fin_de_semana"><span class="type-dot"></span>Fin de semana</button>
+                <button type="button" class="type-pill" data-type="festivo"><span class="type-dot"></span>Festivo</button>
+                <button type="button" class="type-pill" data-type="nocturna"><span class="type-dot"></span>Nocturna</button>
               </div>
               <input type="hidden" id="entry-type" value="normal" />
             </div>
@@ -129,7 +126,7 @@
             </div>
 
             <button type="submit" id="btn-submit-entry" class="btn btn-primary" disabled>
-              💾 Guardar horas extras
+              Guardar horas
             </button>
           </form>
         </div>
@@ -171,7 +168,7 @@
           <div class="kpi-grid">
             <div class="kpi-card">
               <div class="kpi-label">Total Horas</div>
-              <div class="kpi-value" style="color:var(--accent);" id="kpi-total-hours">0 h</div>
+              <div class="kpi-value" style="color:var(--text);" id="kpi-total-hours">0 h</div>
               <div class="kpi-sub" id="kpi-hours-split">0 h con precio</div>
             </div>
             <div class="kpi-card">
@@ -181,12 +178,12 @@
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Media por Hora</div>
-              <div class="kpi-value" style="color:var(--indigo);" id="kpi-avg-rate">0,00 €</div>
+              <div class="kpi-value" style="color:var(--text);" id="kpi-avg-rate">0,00 €</div>
               <div class="kpi-sub">Media ponderada real</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Días con Extras</div>
-              <div class="kpi-value" style="color:var(--amber);" id="kpi-total-days">0</div>
+              <div class="kpi-value" style="color:var(--accent);" id="kpi-total-days">0</div>
               <div class="kpi-sub" id="kpi-total-sessions">0 sesiones</div>
             </div>
           </div>
@@ -277,34 +274,33 @@
       <section id="view-ai" class="view" aria-label="Asistente Gemini IA">
         <div class="ai-container">
           <div id="ai-key-banner" class="ai-banner hidden">
-            <div><strong>🔑 Falta tu API Key gratuita de Google Gemini</strong></div>
-            <div>Configura tu clave gratuita de Google AI Studio en Ajustes para hacer preguntas y generar gráficas.</div>
+            <div><strong>Falta tu API Key gratuita de Google Gemini</strong></div>
+            <div>Configura tu clave de Google AI Studio en Ajustes para hacer preguntas y generar gráficas.</div>
             <div>
-              <button type="button" id="btn-ai-go-settings" class="btn btn-primary btn-sm" style="width:auto;">⚙️ Configurar en Ajustes</button>
+              <button type="button" id="btn-ai-go-settings" class="btn btn-primary btn-sm" style="width:auto;">Configurar en Ajustes</button>
             </div>
           </div>
 
           <div class="ai-status-bar">
             <div class="ai-status-badges">
-              <span class="model-pill" id="ai-active-model">🤖 gemini-3.5-flash-lite</span>
-              <span class="memory-pill">🧠 Memoria: <strong id="ai-memory-count">0</strong> turnos</span>
+              <span class="model-pill" id="ai-active-model">Modelo: gemini-3.5-flash-lite</span>
+              <span class="memory-pill">Memoria: <strong id="ai-memory-count">0</strong> turnos</span>
             </div>
-            <button type="button" id="btn-clear-chat" class="btn btn-secondary btn-sm">🧹 Nueva conversación</button>
+            <button type="button" id="btn-clear-chat" class="btn btn-secondary btn-sm">Nueva conversación</button>
           </div>
 
           <div class="ai-prompts" id="ai-quick-prompts">
-            <button type="button" class="prompt-chip" data-prompt="Hazme un resumen completo y claro de mis horas extras e ingresos de este mes.">📋 Resumen de este mes</button>
-            <button type="button" class="prompt-chip" data-prompt="Compara en una gráfica de barras mis horas extras y mis ingresos mes a mes.">📊 Gráfica mensual horas vs €</button>
-            <button type="button" class="prompt-chip" data-prompt="¿Qué día de la semana hago más horas extras y cuál me sale más rentable? Muéstrame una gráfica.">📅 Día más rentable</button>
-            <button type="button" class="prompt-chip" data-prompt="Analiza picos de trabajo, horas sin precio asignado y dame recomendaciones sobre mi historial.">🔍 Análisis y picos</button>
+            <button type="button" class="prompt-chip" data-prompt="Hazme un resumen completo y claro de mis horas extras e ingresos de este mes.">Resumen de este mes</button>
+            <button type="button" class="prompt-chip" data-prompt="Compara en una gráfica de barras mis horas extras y mis ingresos mes a mes.">Gráfica mensual horas vs €</button>
+            <button type="button" class="prompt-chip" data-prompt="¿Qué día de la semana hago más horas extras y cuál me sale más rentable? Muéstrame una gráfica.">Día más rentable</button>
+            <button type="button" class="prompt-chip" data-prompt="Analiza picos de trabajo, horas sin precio asignado y dame recomendaciones sobre mi historial.">Análisis y picos</button>
           </div>
 
           <div class="card" style="padding:12px;margin-bottom:8px;">
             <div id="chat-messages" class="chat-messages">
               <div class="chat-bubble assistant">
                 <div class="chat-markdown">
-                  <p>👋 ¡Hola! Soy tu asistente analítico conectado a <strong>Google Gemini</strong>.</p>
-                  <p>Puedo leer toda tu base de datos local con cálculos exactos y generarte <strong>resúmenes, comparativas o gráficas nuevas al instante</strong>. Prueba cualquiera de los botones rápidos de arriba o escríbeme tu propia pregunta.</p>
+                  <p>Hola. Puedes consultarme cualquier cálculo, comparativa o gráfica sobre tus <strong>horas extras registradas</strong>.</p>
                 </div>
               </div>
             </div>
@@ -322,7 +318,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">⚙️ Preferencias de registro</h2>
+              <h2 class="card-title">Preferencias de registro</h2>
               <p class="card-subtitle">Valores por defecto para apuntar más rápido</p>
             </div>
           </div>
@@ -353,7 +349,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">🤖 Google Gemini API (Capa Gratuita)</h2>
+              <h2 class="card-title">Conexión Gemini API</h2>
               <p class="card-subtitle">Cifrada con AES-GCM 256-bit en tu dispositivo</p>
             </div>
           </div>
@@ -363,11 +359,13 @@
               <label for="set-gemini-key">Gemini API Key</label>
               <div class="rate-row">
                 <input type="password" id="set-gemini-key" placeholder="AIza..." autocomplete="off" />
-                <button type="button" id="btn-toggle-key-vis" class="btn btn-secondary btn-sm">👁️</button>
+                <button type="button" id="btn-toggle-key-vis" class="btn btn-secondary btn-sm" aria-label="Mostrar u ocultar clave" title="Mostrar u ocultar clave">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
               </div>
               <div id="api-key-vault-status" class="status-box ok hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span id="api-key-vault-text">🔒 Clave cifrada con AES-GCM activa</span>
-                <button type="button" id="btn-clear-api-key" class="btn btn-danger btn-sm">🗑️ Borrar clave</button>
+                <span id="api-key-vault-text">Clave cifrada con AES-GCM activa</span>
+                <button type="button" id="btn-clear-api-key" class="btn btn-danger btn-sm">Borrar clave</button>
               </div>
             </div>
 
@@ -379,7 +377,7 @@
 
             <div class="btn-stack">
               <button type="submit" id="btn-save-verify-ai" class="btn btn-primary">
-                💾 Guardar y comprobar API Key
+                Guardar y comprobar API Key
               </button>
             </div>
 
@@ -396,8 +394,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">💾 Base de datos y copias de seguridad</h2>
-              <p class="card-subtitle">Tus datos viven siempre en el almacenamiento local del móvil</p>
+              <h2 class="card-title">Datos y copias de seguridad</h2>
+              <p class="card-subtitle">Almacenamiento local en el dispositivo</p>
             </div>
           </div>
 
@@ -409,13 +407,13 @@
           </div>
 
           <div class="btn-stack">
-            <button type="button" id="btn-export-csv" class="btn btn-secondary">📥 Exportar a Excel (CSV)</button>
-            <button type="button" id="btn-export-json" class="btn btn-secondary">💾 Descargar copia de seguridad (JSON)</button>
-            <button type="button" id="btn-import-json" class="btn btn-secondary">📤 Restaurar copia (JSON)</button>
+            <button type="button" id="btn-export-csv" class="btn btn-secondary">Exportar a Excel (CSV)</button>
+            <button type="button" id="btn-export-json" class="btn btn-secondary">Descargar copia de seguridad (JSON)</button>
+            <button type="button" id="btn-import-json" class="btn btn-secondary">Restaurar copia (JSON)</button>
             <input type="file" id="input-import-file" accept=".json,application/json" class="hidden" />
-            <button type="button" id="btn-seed-demo" class="btn btn-secondary">🧪 Cargar datos de prueba (~6 meses Demo)</button>
-            <button type="button" id="btn-clear-demo" class="btn btn-secondary hidden">🧹 Quitar solo datos Demo</button>
-            <button type="button" id="btn-clear-db" class="btn btn-danger">🗑️ Borrar todos los registros</button>
+            <button type="button" id="btn-seed-demo" class="btn btn-secondary">Cargar datos de prueba (Demo)</button>
+            <button type="button" id="btn-clear-demo" class="btn btn-secondary hidden">Quitar solo datos Demo</button>
+            <button type="button" id="btn-clear-db" class="btn btn-danger">Borrar todos los registros</button>
           </div>
         </div>
       </section>
@@ -424,19 +422,27 @@
     <!-- Barra de navegación inferior -->
     <nav class="bottom-nav" aria-label="Navegación principal">
       <button type="button" class="nav-item active" data-target="view-register">
-        <span class="nav-icon">⏱️</span>
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
         <span>Registro</span>
       </button>
       <button type="button" class="nav-item" data-target="view-dashboard">
-        <span class="nav-icon">📊</span>
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-8"/></svg>
+        </span>
         <span>Gráficas</span>
       </button>
       <button type="button" class="nav-item" data-target="view-ai">
-        <span class="nav-icon">🤖</span>
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
         <span>Asistente</span>
       </button>
       <button type="button" class="nav-item" data-target="view-settings">
-        <span class="nav-icon">⚙️</span>
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
         <span>Ajustes</span>
       </button>
     </nav>

@@ -233,16 +233,19 @@ function renderSafeMarkdown(rawText) {
 
 // ==================== TEMA Y NAVEGACIÓN ====================
 
+const THEME_ICON_MOON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const THEME_ICON_SUN = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+
 function applyTheme(theme) {
   const isLight = theme === 'light';
   document.body.classList.toggle('light-theme', isLight);
   const toggleBtn = $('btn-toggle-theme');
   if (toggleBtn) {
-    toggleBtn.textContent = isLight ? '🌙' : '☀️';
+    toggleBtn.innerHTML = isLight ? THEME_ICON_MOON : THEME_ICON_SUN;
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', isLight ? '#f1f5f9' : '#0b1120');
+    metaTheme.setAttribute('content', isLight ? '#f4f3ef' : '#141413');
   }
 }
 
@@ -417,8 +420,8 @@ function resetEntryForm() {
   setSelectedType('normal');
 
   $('edit-banner').classList.add('hidden');
-  $('form-title').textContent = 'Apuntar horas extras';
-  $('btn-submit-entry').textContent = '💾 Guardar horas extras';
+  $('form-title').textContent = 'Apuntar horas';
+  $('btn-submit-entry').textContent = 'Guardar horas';
   syncQuickHourHighlight();
   updateLivePreview();
   updateFormValidity();
@@ -446,7 +449,7 @@ function startEditLog(id) {
 
   $('edit-banner').classList.remove('hidden');
   $('form-title').textContent = 'Editar registro';
-  $('btn-submit-entry').textContent = '✅ Actualizar registro';
+  $('btn-submit-entry').textContent = 'Actualizar registro';
   syncQuickHourHighlight();
   updateLivePreview();
   updateFormValidity();
@@ -524,7 +527,7 @@ function renderLogsList() {
       const typeLabel = TYPE_LABELS[log.type] || 'Normal';
       const safeNote = escapeHTML(log.notes || 'Sin nota');
       const demoBadge = isDemoLog(log)
-        ? '<span class="badge" style="background:rgba(148,163,184,0.18);color:var(--text-muted);">🧪 Demo</span>'
+        ? '<span class="badge">Demo</span>'
         : '';
 
       return `
@@ -532,7 +535,7 @@ function renderLogsList() {
           <div class="log-top">
             <div>
               <div class="log-date">${escapeHTML(formatReadableDate(log.date))}</div>
-              <div class="log-time">🕒 ${escapeHTML(timeRange)}</div>
+              <div class="log-time">${escapeHTML(timeRange)}</div>
             </div>
             <div class="log-metrics">
               <div class="log-hours">${formatHours(log.hours)} h</div>
@@ -548,8 +551,12 @@ function renderLogsList() {
               <span class="log-note" title="${safeNote}">${safeNote}</span>
             </div>
             <div class="log-actions">
-              <button type="button" class="btn btn-secondary btn-sm btn-edit-log" data-id="${escapeHTML(log.id)}" aria-label="Editar">✏️</button>
-              <button type="button" class="btn btn-danger btn-sm btn-delete-log" data-id="${escapeHTML(log.id)}" aria-label="Borrar">🗑️</button>
+              <button type="button" class="btn btn-secondary btn-sm btn-edit-log" data-id="${escapeHTML(log.id)}" aria-label="Editar" title="Editar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <button type="button" class="btn btn-danger btn-sm btn-delete-log" data-id="${escapeHTML(log.id)}" aria-label="Borrar" title="Borrar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              </button>
             </div>
           </div>
         </article>`;
@@ -604,7 +611,7 @@ function refreshAIStatusBanner() {
   const activeModel = SUPPORTED_GEMINI_MODEL_IDS.has(state.settings.geminiModel)
     ? state.settings.geminiModel
     : DEFAULT_GEMINI_MODEL;
-  $('ai-active-model').textContent = `🤖 ${activeModel}`;
+  $('ai-active-model').textContent = `Modelo: ${activeModel}`;
   const completedTurns = Math.floor(state.chatHistory.length / 2);
   $('ai-memory-count').textContent = String(completedTurns);
 }
@@ -613,8 +620,7 @@ function getWelcomeChatHTML() {
   return `
     <div class="chat-bubble assistant">
       <div class="chat-markdown">
-        <p>👋 ¡Hola! Soy tu asistente analítico conectado a <strong>Google Gemini</strong>.</p>
-        <p>Solo respondo consultas sobre tus <strong>horas extras, tarifas, ingresos y gráficas</strong>, con memoria de la conversación. Prueba los botones rápidos o pregúntame directamente.</p>
+        <p>Hola. Puedes consultarme cualquier cálculo, comparativa o gráfica sobre tus <strong>horas extras registradas</strong>.</p>
       </div>
     </div>`;
 }
@@ -689,7 +695,7 @@ function appendChatBubble({
     const activeModel = SUPPORTED_GEMINI_MODEL_IDS.has(state.settings.geminiModel)
       ? state.settings.geminiModel
       : DEFAULT_GEMINI_MODEL;
-    bubble.innerHTML = `<div class="chat-markdown"><p>⏳ Consultando a <strong>${escapeHTML(activeModel)}</strong>...</p></div>`;
+    bubble.innerHTML = `<div class="chat-markdown"><p>Consultando a <strong>${escapeHTML(activeModel)}</strong>...</p></div>`;
     container.appendChild(bubble);
     container.scrollTop = container.scrollHeight;
     return bubble;
@@ -707,7 +713,7 @@ function appendChatBubble({
     const fbBadge = document.createElement('div');
     fbBadge.className = 'fallback-pill';
     const reasonText = fallbackInfo.reason ? ` (${fallbackInfo.from} falló por ${fallbackInfo.reason})` : '';
-    fbBadge.textContent = `⚡ Respaldo automático: ${fallbackInfo.to}${reasonText}`;
+    fbBadge.textContent = `Respaldo automático: ${fallbackInfo.to}${reasonText}`;
     bubble.appendChild(fbBadge);
   }
 
@@ -902,7 +908,7 @@ function populateModelSelect(customModels = []) {
 
   const hintEl = $('set-model-active-hint');
   if (hintEl) {
-    hintEl.textContent = `✅ Seleccionado para consultas: ${current}`;
+    hintEl.textContent = `Seleccionado para consultas: ${current}`;
   }
 }
 
@@ -922,8 +928,8 @@ async function refreshSettingsView() {
 
   if (hasKey) {
     const mask = state.settings.apiKeyMask || '****';
-    keyInput.placeholder = '🔒 Clave cifrada guardada (escribe otra para reemplazarla)';
-    vaultTextEl.textContent = `🔒 Clave cifrada con AES-GCM activa (termina en ${mask})`;
+    keyInput.placeholder = 'Clave cifrada guardada (escribe otra para reemplazarla)';
+    vaultTextEl.textContent = `Clave cifrada con AES-GCM activa (termina en ${mask})`;
     vaultStatusEl.classList.remove('hidden');
   } else {
     keyInput.placeholder = 'AIza...';
@@ -939,7 +945,7 @@ async function refreshSettingsView() {
 
   const clearDemoBtn = $('btn-clear-demo');
   if (demoCount > 0) {
-    clearDemoBtn.textContent = `🧹 Quitar solo datos Demo (${demoCount})`;
+    clearDemoBtn.textContent = `Quitar solo datos Demo (${demoCount})`;
     clearDemoBtn.classList.remove('hidden');
   } else {
     clearDemoBtn.classList.add('hidden');
@@ -1236,7 +1242,7 @@ function bindEvents() {
       statusBox.textContent = `❌ ${sanitizeErrorMessage(err.message, typedKey)}`;
     } finally {
       btn.disabled = false;
-      btn.textContent = '💾 Guardar y comprobar API Key';
+      btn.textContent = 'Guardar y comprobar API Key';
     }
   });
 
