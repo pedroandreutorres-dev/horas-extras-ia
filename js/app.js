@@ -670,11 +670,11 @@ async function handleChartExportOrShare({ canvas, title, subtitle = '', mode = '
       mode
     });
     if (result === 'downloaded') {
-      showToast('🖼️ Gráfica descargada en PNG');
+      showToast('Gráfica descargada en PNG');
     }
   } catch (err) {
     if (err?.name === 'AbortError') return;
-    showToast(`⚠️ ${err?.message || 'No se pudo exportar la gráfica'}`);
+    showToast(err?.message || 'No se pudo exportar la gráfica');
   }
 }
 
@@ -720,7 +720,7 @@ function appendChatBubble({
   if (isBlocked) {
     const guardBadge = document.createElement('div');
     guardBadge.className = 'chat-highlights';
-    guardBadge.innerHTML = '<span class="highlight-pill">🛡️ Guardarraíl de contexto activado</span>';
+    guardBadge.innerHTML = '<span class="highlight-pill">Consulta fuera de ámbito</span>';
     bubble.appendChild(guardBadge);
   } else if (Array.isArray(highlights) && highlights.length > 0) {
     const hlWrap = document.createElement('div');
@@ -862,14 +862,14 @@ async function handleSendAIChat(questionText) {
       }
       showToast(`Modelo actualizado a ${response.usedModel} (anterior no disponible)`);
     } else if (fallbackInfo) {
-      showToast(`⚡ Respondido con respaldo: ${response.usedModel}`);
+      showToast(`Respondido con respaldo: ${response.usedModel}`);
     }
     refreshAIStatusBanner();
   } catch (err) {
     loadingBubble.remove();
     appendChatBubble({
       role: 'assistant',
-      text: `⚠️ **No se pudo completar la consulta:** ${sanitizeErrorMessage(err.message)}`
+      text: `**No se pudo completar la consulta:** ${sanitizeErrorMessage(err.message)}`
     });
   } finally {
     sendBtn.disabled = false;
@@ -900,7 +900,7 @@ function populateModelSelect(customModels = []) {
     const desc = m.description || PRESET_GEMINI_MODELS.find((p) => p.id === m.id)?.description || '';
     const opt = document.createElement('option');
     opt.value = m.id;
-    opt.textContent = `${isSelected ? '✅ ' : ''}${m.id}${desc ? ` · ${desc}` : ''}`;
+    opt.textContent = `${isSelected ? '✓ ' : ''}${m.id}${desc ? ` · ${desc}` : ''}`;
     select.appendChild(opt);
   }
 
@@ -1042,7 +1042,7 @@ function bindEvents() {
   $('overtime-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!updateFormValidity()) {
-      showToast('⚠️ Completa Fecha, Hora de inicio, Hora de fin y Horas totales.');
+      showToast('Completa Fecha, Hora de inicio, Hora de fin y Horas totales.');
       return;
     }
     try {
@@ -1062,9 +1062,9 @@ function bindEvents() {
       const wasEditing = Boolean(state.editingId);
       resetEntryForm();
       await reloadDataAndUI();
-      showToast(wasEditing ? '✅ Registro actualizado' : '✅ Horas extras guardadas');
+      showToast(wasEditing ? 'Registro actualizado' : 'Horas extras guardadas');
     } catch (err) {
-      showToast(`⚠️ ${err.message}`);
+      showToast(err.message);
     }
   });
 
@@ -1086,7 +1086,7 @@ function bindEvents() {
         await deleteLog(id);
         if (state.editingId === id) resetEntryForm();
         await reloadDataAndUI();
-        showToast('🗑️ Registro eliminado');
+        showToast('Registro eliminado');
       }
     }
   });
@@ -1129,7 +1129,7 @@ function bindEvents() {
     state.chatHistory = [];
     restoreChatHistoryUI();
     refreshAIStatusBanner();
-    showToast('🧹 Chat y memoria reiniciados');
+    showToast('Chat y memoria reiniciados');
   });
 
   document.querySelectorAll('#ai-quick-prompts .prompt-chip').forEach((chip) => {
@@ -1176,7 +1176,7 @@ function bindEvents() {
     }
     renderRegisterSummary();
     renderLogsList();
-    showToast('✅ Preferencias guardadas');
+    showToast('Preferencias guardadas');
   });
 
   // Ajustes: Gemini IA (con cifrado AES-GCM en bóveda)
@@ -1190,7 +1190,7 @@ function bindEvents() {
     state.settings = saveSettings({ geminiModel: chosenModel });
     populateModelSelect(state.detectedModels);
     refreshAIStatusBanner();
-    showToast(`🤖 Modelo cambiado a ${chosenModel}`);
+    showToast(`Modelo cambiado a ${chosenModel}`);
   });
 
   $('settings-ai-form').addEventListener('submit', async (e) => {
@@ -1201,7 +1201,7 @@ function bindEvents() {
     const selectedBefore = $('set-gemini-model').value;
 
     btn.disabled = true;
-    btn.textContent = '⏳ Guardando y comprobando...';
+    btn.textContent = 'Guardando y comprobando...';
     statusBox.className = 'status-box';
     statusBox.classList.remove('hidden');
     statusBox.textContent = 'Verificando API Key y modelos compatibles...';
@@ -1232,14 +1232,14 @@ function bindEvents() {
 
       const verifiedCount = models.filter((m) => m.verified).length;
       statusBox.className = 'status-box ok';
-      statusBox.textContent = `✅ API Key cifrada y verificada. Modelo activo: ${chosenModel} (${verifiedCount}/${models.length} compatibles confirmados).`;
-      showToast('🔒 Configuración IA guardada y verificada');
+      statusBox.textContent = `API Key cifrada y verificada. Modelo activo: ${chosenModel} (${verifiedCount}/${models.length} compatibles confirmados).`;
+      showToast('Configuración IA guardada y verificada');
     } catch (err) {
       state.settings = getSettings();
       await refreshSettingsView();
       refreshAIStatusBanner();
       statusBox.className = 'status-box err';
-      statusBox.textContent = `❌ ${sanitizeErrorMessage(err.message, typedKey)}`;
+      statusBox.textContent = `Error: ${sanitizeErrorMessage(err.message, typedKey)}`;
     } finally {
       btn.disabled = false;
       btn.textContent = 'Guardar y comprobar API Key';
@@ -1253,7 +1253,7 @@ function bindEvents() {
     $('ai-detect-status').classList.add('hidden');
     await refreshSettingsView();
     refreshAIStatusBanner();
-    showToast('🗑️ API Key eliminada de la bóveda');
+    showToast('API Key eliminada de la bóveda');
   });
 
   // Ajustes: Exportar / Importar / Demo / Limpiar
@@ -1264,13 +1264,13 @@ function bindEvents() {
     }
     const csv = exportToCSV(state.logs, state.settings.currency || '€');
     downloadTextFile(`horas-extras-${getTodayISO()}.csv`, csv, 'text/csv;charset=utf-8;');
-    showToast('📥 Excel (CSV) descargado');
+    showToast('Excel (CSV) descargado');
   });
 
   $('btn-export-json').addEventListener('click', () => {
     const json = exportBackupJSON(state.logs, state.settings);
     downloadTextFile(`backup-horas-extras-${getTodayISO()}.json`, json, 'application/json');
-    showToast('💾 Copia de seguridad descargada');
+    showToast('Copia de seguridad descargada');
   });
 
   $('btn-import-json').addEventListener('click', () => {
@@ -1290,9 +1290,9 @@ function bindEvents() {
       applyTheme(state.settings.theme);
       updateCurrencySymbols();
       await reloadDataAndUI();
-      showToast(`📤 ${count} registros restaurados`);
+      showToast(`${count} registros restaurados`);
     } catch (err) {
-      showToast(`⚠️ ${err.message}`);
+      showToast(err.message);
     } finally {
       e.target.value = '';
     }
@@ -1304,7 +1304,7 @@ function bindEvents() {
     }
     const count = await seedDemoData();
     await reloadDataAndUI();
-    showToast(`🧪 ${count} registros Demo añadidos`);
+    showToast(`${count} registros Demo añadidos`);
   });
 
   $('btn-clear-demo').addEventListener('click', async () => {
@@ -1322,7 +1322,7 @@ function bindEvents() {
       resetEntryForm();
     }
     await reloadDataAndUI();
-    showToast(`🧹 ${removed} registros Demo eliminados`);
+    showToast(`${removed} registros Demo eliminados`);
   });
 
   $('btn-clear-db').addEventListener('click', async () => {
@@ -1330,7 +1330,7 @@ function bindEvents() {
       showToast('La base de datos ya está vacía');
       return;
     }
-    if (!confirm('⚠️ Se borrarán TODOS los registros de horas extras de este dispositivo. ¿Continuar?')) {
+    if (!confirm('Se borrarán TODOS los registros de horas extras de este dispositivo. ¿Continuar?')) {
       return;
     }
     if (!confirm('Última confirmación: esta acción no se puede deshacer si no descargaste copia JSON. ¿Borrar todo?')) {
@@ -1339,7 +1339,7 @@ function bindEvents() {
     await clearAllLogs();
     resetEntryForm();
     await reloadDataAndUI();
-    showToast('🗑️ Todos los registros han sido borrados');
+    showToast('Todos los registros han sido borrados');
   });
 }
 
