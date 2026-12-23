@@ -1,6 +1,24 @@
 import { buildLLMContext, queryOvertimeLogs } from './analytics.js';
+import { getDemoProxyBaseUrl, isDemoProxyConfigured } from './config.js';
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+
+export function resolveEffectiveAiMode(settings, hasOwnKey = false) {
+  const pref = settings?.aiMode || 'auto';
+  if (pref === 'own') return 'own';
+  if (pref === 'demo') return 'demo';
+  if (hasOwnKey) return 'own';
+  if (isDemoProxyConfigured()) return 'demo';
+  return 'own';
+}
+
+function isProxyStopError(status, data) {
+  const code = data?.error?.code || '';
+  if (code === 'DEMO_RATE_LIMIT' || code === 'PROXY_NOT_CONFIGURED') {
+    return true;
+  }
+  return status === 503 && code === 'PROXY_NOT_CONFIGURED';
+}
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
@@ -474,13 +492,12 @@ function buildConversationContents(chatHistory, currentQuestion) {
 
 async function callGeminiGenerate({
   apiKey,
+  useDemoProxy = false,
   model,
   systemInstruction,
   contents,
   allowedFunctionNames = ['query_overtime_logs', 'send_analysis_response']
 }) {
-  const endpoint = `${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:generateContent`;
-
   const payload = {
     systemInstruction: {
       parts: [{ text: systemInstruction }]
@@ -503,14 +520,27 @@ async function callGeminiGenerate({
   };
 
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify(payload)
-    });
+    let response;
+    if (useDemoProxy) {
+      const proxyEndpoint = `${getDemoProxyBaseUrl()}/api/gemini`;
+      response = await fetch(proxyEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ model, payload })
+      });
+    } else {
+      const endpoint = `${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:generateContent`;
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify(payload)
+      });
+    }
 
     const data = await response.json().catch(() => ({}));
     return { ok: response.ok, status: response.status, data };
@@ -567,7 +597,7 @@ function parseGeminiJSON(rawText) {
 /**
  * Ejecuta el bucle de herramientas (1 llamada si basta el cubo base, 2 si necesita query_overtime_logs).
  */
-async function runModelToolLoop({ apiKey, model, systemInstruction, baseContents, logs, settings }) {
+async function runModelToolLoop({ apiKey, useDemoProxy = false, model, systemInstruction, baseContents, logs, settings }) {
   const MAX_TOOL_ROUNDS = 2;
   const workingContents = baseContents.map((msg) => ({
     role: msg.role,
@@ -581,6 +611,7 @@ async function runModelToolLoop({ apiKey, model, systemInstruction, baseContents
 
     const res = await callGeminiGenerate({
       apiKey,
+      useDemoProxy,
       model,
       systemInstruction,
       contents: workingContents,
@@ -644,6 +675,7 @@ export async function askGeminiAboutOvertime({
   logs,
   settings,
   apiKey: explicitApiKey = '',
+  useDemoProxy = false,
   chatHistory = []
 }) {
   const guardrail = checkClientGuardrail(question, {
@@ -661,8 +693,12 @@ export async function askGeminiAboutOvertime({
     };
   }
 
-  const apiKey = (explicitApiKey || settings?.geminiApiKey || '').trim();
-  if (!apiKey) {
+  const apiKey = useDemoProxy ? '' : (explicitApiKey || settings?.geminiApiKey || '').trim();
+  if (useDemoProxy) {
+    if (!isDemoProxyConfigured()) {
+      throw new Error('El servicio de IA incluida aún no está activado. Cambia a "Mi propia API Key" en Ajustes.');
+    }
+  } else if (!apiKey) {
     throw new Error('Configura tu API Key gratuita de Google Gemini en la pestaña Ajustes para usar el asistente.');
   }
   if (!logs || logs.length === 0) {
@@ -694,6 +730,7 @@ export async function askGeminiAboutOvertime({
 
     const result = await runModelToolLoop({
       apiKey,
+      useDemoProxy,
       model: modelToTry,
       systemInstruction,
       baseContents: contents,
@@ -707,7 +744,7 @@ export async function askGeminiAboutOvertime({
     }
 
     const errMsg = result.data?.error?.message || '';
-    if (!result.ok && isFatalAuthError(result.status, errMsg)) {
+    if (!result.ok && (isProxyStopError(result.status, result.data) || isFatalAuthError(result.status, errMsg))) {
       finalResult = result;
       break;
     }
@@ -725,6 +762,9 @@ export async function askGeminiAboutOvertime({
   if (!finalResult || !finalResult.ok) {
     const rawErr = finalResult?.data?.error?.message || `Error HTTP ${finalResult?.status || '?'} al consultar Gemini.`;
     const errMsg = sanitizeErrorMessage(rawErr, apiKey);
+    if (finalResult?.data?.error?.code === 'DEMO_RATE_LIMIT') {
+      throw new Error(errMsg);
+    }
     if (finalResult?.status === 429) {
       throw new Error(`Se alcanzó el límite gratuito en todos los modelos disponibles. Espera unos segundos e inténtalo de nuevo. (${errMsg})`);
     }

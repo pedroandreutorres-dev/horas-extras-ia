@@ -1330,3 +1330,145 @@ body.light-theme .bottom-nav {
 .hidden {
   display: none !important;
 }
+
+/* Segmented control de 2 opciones (ej. Modo IA) */
+.segmented-control.segmented-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* Banners de onboarding / estado Demo */
+.demo-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow);
+}
+
+.demo-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.demo-banner-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.demo-banner-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.demo-banner-compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.demo-banner .btn-sm {
+  align-self: flex-start;
+  width: auto;
+}
+
+.demo-banner-compact .btn-sm {
+  align-self: center;
+  flex-shrink: 0;
+}
+
+/* Nota de privacidad */
+.privacy-note {
+  margin: 0 0 12px;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Modal de comentarios / contacto */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 14, 12, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-close-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.modal-close-btn:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.modal-dialog textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fb-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fb-fallback .btn-sm {
+  flex: 1 1 150px;
+}

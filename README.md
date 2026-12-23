@@ -2,7 +2,7 @@
 
 PWA (**Android-First**, arquitectura **Local-First**) para apuntar horas extras, analizar estadísticas y consultar tus registros con **Google Gemini** sin depender de servidores propios.
 
-![Version](https://img.shields.io/badge/Version-0.14%20beta-d97706?style=flat-square)
+![Version](https://img.shields.io/badge/Version-0.15%20beta-d97706?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-Android%20Installable-38bdf8?style=flat-square)
 ![Vanilla JS](https://img.shields.io/badge/JavaScript-ES6%20Modules-f7df1e?style=flat-square)
 ![IndexedDB](https://img.shields.io/badge/Database-IndexedDB%20Persistent-34d399?style=flat-square)
@@ -21,7 +21,9 @@ PWA (**Android-First**, arquitectura **Local-First**) para apuntar horas extras,
   * **Arquitectura híbrida (sin parches ni sumas inventadas):** Combina un cubo de calendario/resúmenes locales con un motor de consultas determinista (`query_overtime_logs` por *Function Calling*) que filtra y agrupa en JavaScript sobre toda la base de datos.
   * **Gráficas y memoria:** Genera gráficas dinámicas en el chat y recuerda hasta **12 turnos** de conversación.
   * **Guardarraíl estricto:** Doble bloqueo (reglas locales + validación semántica `is_allowed_topic`) para responder únicamente sobre tus horas extras o la app.
+  * **Modo dual de IA (Demo incluida o propia):** Permite elegir entre **IA incluida** mediante proxy en *Cloudflare Workers* (sin exponer la clave en el navegador; guía de despliegue en [`worker/README.md`](./worker/README.md)) o **API Key propia** cifrada localmente con `AES-GCM`.
   * **Modelos gratuitos y rotación automática:** Lista curada (`gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-4-hydrogen`) con verificación real por API Key y cambio automático a otro modelo si falla por cuota (`429`), saturación (`5xx`) o indisponibilidad, mostrando aviso en el chat.
+* **💬 Feedback y onboarding demo:** Botón/modal de comentarios integrado (con fallback a app de correo) y banner de 1 toque para cargar o quitar datos de ejemplo cuando la base está vacía.
 * **💾 Copias y Modo Demo seguro:** Exportación a **Excel (CSV)**, copias restaurables en **JSON** (sin claves), carga de ~36 registros de prueba y botón **`🧹 Quitar solo datos Demo`** que elimina únicamente los de prueba conservando intactos los reales.
 
 ---

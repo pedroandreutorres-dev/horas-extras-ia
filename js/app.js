@@ -41,12 +41,19 @@ import {
   DEFAULT_GEMINI_MODEL,
   PRESET_GEMINI_MODELS,
   SUPPORTED_GEMINI_MODEL_IDS,
+  resolveEffectiveAiMode,
   detectAvailableModels,
   askGeminiAboutOvertime,
   sanitizeErrorMessage
 } from './llm.js';
 
-const APP_VERSION = 'v0.14 beta';
+import {
+  isDemoProxyConfigured,
+  getDemoProxyBaseUrl,
+  FEEDBACK_EMAIL
+} from './config.js';
+
+const APP_VERSION = 'v0.15 beta';
 
 const state = {
   logs: [],
@@ -723,13 +730,80 @@ function renderDashboard() {
 
 // ==================== VISTA 3: ASISTENTE IA ====================
 
+function getActiveAiMode() {
+  return resolveEffectiveAiMode(state.settings, hasConfiguredApiKey());
+}
+
+function renderDemoBanners() {
+  const onboarding = $('demo-onboarding-banner');
+  const activeBanner = $('demo-active-banner');
+  const activeText = $('demo-active-text');
+  if (!onboarding || !activeBanner) return;
+
+  const totalCount = state.logs.length;
+  const demoCount = state.logs.filter((l) => isDemoLog(l)).length;
+
+  onboarding.classList.toggle('hidden', totalCount > 0);
+  activeBanner.classList.toggle('hidden', demoCount === 0);
+  if (demoCount > 0 && activeText) {
+    activeText.textContent = `Modo demo activo (${demoCount} ${demoCount === 1 ? 'registro' : 'registros'} de prueba)`;
+  }
+}
+
+async function runSeedDemoData() {
+  if (state.logs.length > 0 && !confirm('Ya tienes registros guardados. ¿Quieres añadir ~36 registros de prueba para probar gráficas y el chat IA?')) {
+    return;
+  }
+  const count = await seedDemoData();
+  await reloadDataAndUI();
+  showToast(`${count} registros Demo añadidos`);
+}
+
+async function runClearDemoData() {
+  const demoCount = state.logs.filter((l) => isDemoLog(l)).length;
+  if (demoCount === 0) {
+    showToast('No hay datos Demo que quitar');
+    return;
+  }
+  const realCount = state.logs.length - demoCount;
+  if (!confirm(`Se quitarán los ${demoCount} registros de prueba (Demo) y se conservarán intactos tus ${realCount} registros reales. ¿Continuar?`)) {
+    return;
+  }
+  const removed = await clearDemoLogs();
+  if (state.editingId && !state.logs.some((l) => l.id === state.editingId && !isDemoLog(l))) {
+    resetEntryForm();
+  }
+  await reloadDataAndUI();
+  showToast(`${removed} registros Demo eliminados`);
+}
+
 function refreshAIStatusBanner() {
+  const mode = getActiveAiMode();
   const hasKey = hasConfiguredApiKey();
-  $('ai-key-banner').classList.toggle('hidden', hasKey);
+  const proxyReady = isDemoProxyConfigured();
+  const banner = $('ai-key-banner');
+  const titleEl = $('ai-banner-title');
+  const descEl = $('ai-banner-desc');
+
+  if (mode === 'demo') {
+    banner.classList.toggle('hidden', proxyReady);
+    if (!proxyReady && titleEl && descEl) {
+      titleEl.textContent = 'IA incluida pendiente de activación';
+      descEl.textContent = 'Conecta el proxy Cloudflare Worker o cambia a tu propia API Key en Ajustes.';
+    }
+  } else {
+    banner.classList.toggle('hidden', hasKey);
+    if (!hasKey && titleEl && descEl) {
+      titleEl.textContent = 'Falta tu API Key gratuita de Google Gemini';
+      descEl.textContent = 'Configura tu clave de Google AI Studio en Ajustes o activa la IA incluida (Demo).';
+    }
+  }
+
   const activeModel = SUPPORTED_GEMINI_MODEL_IDS.has(state.settings.geminiModel)
     ? state.settings.geminiModel
     : DEFAULT_GEMINI_MODEL;
-  $('ai-active-model').textContent = `Modelo: ${activeModel}`;
+  const modeTag = mode === 'demo' ? 'Demo' : 'Propia';
+  $('ai-active-model').textContent = `Modelo: ${activeModel} · ${modeTag}`;
   const completedTurns = Math.floor(state.chatHistory.length / 2);
   $('ai-memory-count').textContent = String(completedTurns);
 }
@@ -932,12 +1006,14 @@ async function handleSendAIChat(questionText) {
   const loadingBubble = appendChatBubble({ role: 'assistant', isLoading: true });
 
   try {
-    const apiKey = await getDecryptedApiKey();
+    const useDemoProxy = getActiveAiMode() === 'demo';
+    const apiKey = useDemoProxy ? '' : await getDecryptedApiKey();
     const response = await askGeminiAboutOvertime({
       question,
       logs: state.logs,
       settings: state.settings,
       apiKey,
+      useDemoProxy,
       chatHistory: state.chatHistory
     });
 
@@ -1036,6 +1112,32 @@ async function refreshSettingsView() {
   $('set-currency').value = state.settings.currency || '€';
   $('set-monthly-goal').value = state.settings.monthlyTargetHours || 20;
 
+  const mode = getActiveAiMode();
+  const proxyReady = isDemoProxyConfigured();
+
+  document.querySelectorAll('#ai-mode-tabs .seg-btn').forEach((btn) => {
+    const isActive = btn.dataset.aiMode === mode;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+
+  const demoPanel = $('ai-demo-mode-panel');
+  const ownPanel = $('ai-own-mode-panel');
+  const demoBox = $('ai-demo-status-box');
+  if (demoPanel && ownPanel) {
+    demoPanel.classList.toggle('hidden', mode !== 'demo');
+    ownPanel.classList.toggle('hidden', mode !== 'own');
+  }
+  if (demoBox) {
+    if (proxyReady) {
+      demoBox.className = 'status-box ok';
+      demoBox.textContent = 'IA incluida activa. No necesitas API Key; si un modelo se satura o agota cuota, cambia automáticamente al siguiente.';
+    } else {
+      demoBox.className = 'status-box err';
+      demoBox.textContent = 'La IA incluida aún no está conectada al servidor (js/config.js). Mientras tanto, usa "Mi propia API Key".';
+    }
+  }
+
   // Nunca volver a exponer la clave desencriptada en el input del DOM
   const keyInput = $('set-gemini-key');
   keyInput.value = '';
@@ -1076,6 +1178,7 @@ async function refreshSettingsView() {
 async function reloadDataAndUI() {
   state.logs = await getAllLogs();
   renderRegisterSummary();
+  renderDemoBanners();
   populateMonthFilter();
   renderLogsList();
   if (state.activeView === 'view-dashboard') {
@@ -1083,6 +1186,114 @@ async function reloadDataAndUI() {
   }
   if (state.activeView === 'view-settings') {
     refreshSettingsView();
+  }
+}
+
+// ==================== MODAL DE FEEDBACK / CONTACTO ====================
+
+const FEEDBACK_CATEGORY_LABELS = {
+  sugerencia: 'Sugerencia o mejora',
+  error: 'Reporte de fallo',
+  opinion: 'Opinión general'
+};
+
+function buildFeedbackMailtoUrl() {
+  const category = $('fb-category')?.value || 'sugerencia';
+  const catLabel = FEEDBACK_CATEGORY_LABELS[category] || 'Sugerencia';
+  const message = ($('fb-message')?.value || '').trim();
+  const replyEmail = ($('fb-email')?.value || '').trim();
+  const subject = `[Mis Horas Extras ${APP_VERSION}] ${catLabel}`;
+  const bodyLines = [
+    `Tipo: ${catLabel}`,
+    `Versión: ${APP_VERSION}`,
+    replyEmail ? `Responder a: ${replyEmail}` : '',
+    '',
+    message
+  ].filter((line, idx) => idx === 3 || line !== '');
+  return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+}
+
+function openFeedbackModal() {
+  const modal = $('feedback-modal');
+  if (!modal) return;
+  $('fb-status').classList.add('hidden');
+  $('fb-fallback-actions').classList.add('hidden');
+  modal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    $('fb-message')?.focus();
+  });
+}
+
+function closeFeedbackModal() {
+  $('feedback-modal')?.classList.add('hidden');
+}
+
+async function submitFeedbackForm(e) {
+  e.preventDefault();
+  const category = $('fb-category').value || 'sugerencia';
+  const message = $('fb-message').value.trim();
+  const replyEmail = $('fb-email').value.trim();
+  const website = $('fb-website').value || '';
+  const statusBox = $('fb-status');
+  const fallbackBox = $('fb-fallback-actions');
+  const submitBtn = $('btn-submit-feedback');
+
+  if (message.length < 5) {
+    statusBox.className = 'status-box err';
+    statusBox.textContent = 'Escribe al menos 5 caracteres antes de enviar.';
+    statusBox.classList.remove('hidden');
+    return;
+  }
+
+  if (replyEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyEmail)) {
+    statusBox.className = 'status-box err';
+    statusBox.textContent = 'Introduce un correo válido o déjalo vacío.';
+    statusBox.classList.remove('hidden');
+    return;
+  }
+
+  if (!isDemoProxyConfigured()) {
+    statusBox.className = 'status-box';
+    statusBox.textContent = 'El envío directo aún no está conectado en el servidor. Puedes enviarlo en un toque con tu app de correo:';
+    statusBox.classList.remove('hidden');
+    fallbackBox.classList.remove('hidden');
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Enviando...';
+  statusBox.classList.add('hidden');
+  fallbackBox.classList.add('hidden');
+
+  try {
+    const res = await fetch(`${getDemoProxyBaseUrl()}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category,
+        message,
+        replyEmail,
+        appVersion: APP_VERSION,
+        website
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'No se pudo enviar el comentario en este momento.');
+    }
+
+    $('feedback-form').reset();
+    closeFeedbackModal();
+    showToast('Comentario enviado. Gracias por ayudar a mejorar la beta.');
+  } catch (err) {
+    statusBox.className = 'status-box err';
+    statusBox.textContent = err?.message || 'No se pudo enviar el comentario. Puedes enviarlo por correo:';
+    statusBox.classList.remove('hidden');
+    fallbackBox.classList.remove('hidden');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Enviar comentario';
   }
 }
 
@@ -1318,6 +1529,46 @@ function bindEvents() {
     showToast('Preferencias guardadas');
   });
 
+  // Botón feedback en cabecera y modal
+  $('btn-header-feedback')?.addEventListener('click', openFeedbackModal);
+  $('btn-open-feedback')?.addEventListener('click', openFeedbackModal);
+  $('btn-close-feedback')?.addEventListener('click', closeFeedbackModal);
+  $('feedback-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('feedback-modal')) closeFeedbackModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('feedback-modal')?.classList.contains('hidden')) {
+      closeFeedbackModal();
+    }
+  });
+  $('feedback-form')?.addEventListener('submit', submitFeedbackForm);
+  $('btn-fb-mailto')?.addEventListener('click', () => {
+    window.location.href = buildFeedbackMailtoUrl();
+  });
+  $('btn-fb-copy-email')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(FEEDBACK_EMAIL);
+      showToast('Correo copiado al portapapeles');
+    } catch {
+      showToast(`Correo: ${FEEDBACK_EMAIL}`);
+    }
+  });
+
+  // Banners de onboarding / quitar demo en pestaña Registro
+  $('btn-onboarding-load-demo')?.addEventListener('click', runSeedDemoData);
+  $('btn-banner-clear-demo')?.addEventListener('click', runClearDemoData);
+
+  // Ajustes: modo IA (IA incluida vs propia API Key)
+  document.querySelectorAll('#ai-mode-tabs .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const nextMode = btn.dataset.aiMode === 'own' ? 'own' : 'demo';
+      state.settings = saveSettings({ aiMode: nextMode });
+      await refreshSettingsView();
+      refreshAIStatusBanner();
+      showToast(nextMode === 'demo' ? 'Modo IA: incluida (Demo)' : 'Modo IA: propia API Key');
+    });
+  });
+
   // Ajustes: Gemini IA (con cifrado AES-GCM en bóveda)
   $('btn-toggle-key-vis').addEventListener('click', () => {
     const input = $('set-gemini-key');
@@ -1363,7 +1614,8 @@ function bindEvents() {
         : (models.find((m) => m.verified) || models[0]).id;
 
       state.settings = saveSettings({
-        geminiModel: chosenModel
+        geminiModel: chosenModel,
+        aiMode: 'own'
       });
 
       await refreshSettingsView();
@@ -1388,7 +1640,9 @@ function bindEvents() {
   $('btn-clear-api-key').addEventListener('click', async () => {
     if (!confirm('¿Seguro que quieres borrar tu API Key cifrada de este dispositivo?')) return;
     await clearEncryptedApiKey();
-    state.settings = getSettings();
+    state.settings = isDemoProxyConfigured()
+      ? saveSettings({ aiMode: 'auto' })
+      : getSettings();
     $('ai-detect-status').classList.add('hidden');
     await refreshSettingsView();
     refreshAIStatusBanner();
@@ -1437,32 +1691,9 @@ function bindEvents() {
     }
   });
 
-  $('btn-seed-demo').addEventListener('click', async () => {
-    if (state.logs.length > 0 && !confirm('Ya tienes registros guardados. ¿Quieres añadir ~36 registros de prueba para probar gráficas y el chat IA?')) {
-      return;
-    }
-    const count = await seedDemoData();
-    await reloadDataAndUI();
-    showToast(`${count} registros Demo añadidos`);
-  });
+  $('btn-seed-demo').addEventListener('click', runSeedDemoData);
 
-  $('btn-clear-demo').addEventListener('click', async () => {
-    const demoCount = state.logs.filter((l) => isDemoLog(l)).length;
-    if (demoCount === 0) {
-      showToast('No hay datos Demo que quitar');
-      return;
-    }
-    const realCount = state.logs.length - demoCount;
-    if (!confirm(`Se quitarán los ${demoCount} registros de prueba (Demo) y se conservarán intactos tus ${realCount} registros reales. ¿Continuar?`)) {
-      return;
-    }
-    const removed = await clearDemoLogs();
-    if (state.editingId && !state.logs.some((l) => l.id === state.editingId && !isDemoLog(l))) {
-      resetEntryForm();
-    }
-    await reloadDataAndUI();
-    showToast(`${removed} registros Demo eliminados`);
-  });
+  $('btn-clear-demo').addEventListener('click', runClearDemoData);
 
   $('btn-clear-db').addEventListener('click', async () => {
     if (state.logs.length === 0) {

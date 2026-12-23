@@ -55,6 +55,7 @@ export const DEFAULT_SETTINGS = {
   hasEncryptedApiKey: false,
   apiKeyMask: '',
   geminiModel: 'gemini-3.5-flash-lite',
+  aiMode: 'auto',
   theme: 'light'
 };
 
@@ -360,6 +361,9 @@ export function saveSettings(partial) {
   const next = { ...current, ...partial, modelMigratedV2: true };
   if (!SUPPORTED_GEMINI_MODEL_IDS.has(next.geminiModel)) {
     next.geminiModel = DEFAULT_GEMINI_MODEL;
+  }
+  if (!['auto', 'demo', 'own'].includes(next.aiMode)) {
+    next.aiMode = 'auto';
   }
   delete next.geminiApiKey;
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));

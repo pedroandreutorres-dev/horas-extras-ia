@@ -1,10 +1,11 @@
-const CACHE_NAME = 'horas-extras-v0.14-beta';
+const CACHE_NAME = 'horas-extras-v0.15-beta';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './js/config.js',
   './js/app.js',
   './js/db.js',
   './js/analytics.js',

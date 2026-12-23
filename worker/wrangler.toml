@@ -1,0 +1,17 @@
+name = "horas-extras-proxy"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://pedroandreutorres-dev.github.io,http://localhost:8080,http://127.0.0.1:8080"
+FEEDBACK_TO_EMAIL = "pedroandreutorres@gmail.com"
+GEMINI_HOURLY_LIMIT = "20"
+GEMINI_DAILY_LIMIT = "50"
+FEEDBACK_HOURLY_LIMIT = "5"
+
+# Opcional: activa KV para compartir contadores de límite entre nodos de Cloudflare.
+# 1. Crea el namespace: npx wrangler kv namespace create RATE_LIMIT_KV
+# 2. Descomenta y sustituye el id:
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT_KV"
+# id = "PEGA_AQUI_TU_NAMESPACE_ID"
