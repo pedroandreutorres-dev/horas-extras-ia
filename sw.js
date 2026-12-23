@@ -1,4 +1,4 @@
-const CACHE_NAME = 'horas-extras-v13';
+const CACHE_NAME = 'horas-extras-v14';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -17,7 +17,15 @@ const APP_SHELL_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        APP_SHELL_ASSETS.map((asset) =>
+          fetch(new Request(asset, { cache: 'no-cache' })).then((res) =>
+            res.ok ? cache.put(asset, res) : undefined
+          )
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -50,12 +58,28 @@ self.addEventListener('fetch', (event) => {
   // Estrategia Network-first para archivos locales (facilita actualizaciones rápidas en pruebas)
   // con fallback a caché cuando el móvil está sin cobertura.
   if (url.origin === self.location.origin) {
+    const fetchPromise =
+      request.mode === 'navigate'
+        ? fetch(request.url, {
+            cache: 'no-cache',
+            credentials: 'same-origin',
+            redirect: 'follow'
+          })
+        : fetch(request, { cache: 'no-cache' });
+
     event.respondWith(
-      fetch(request)
+      fetchPromise
         .then((networkResponse) => {
           if (networkResponse && networkResponse.ok) {
             const copy = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          if (request.mode === 'navigate' && networkResponse && networkResponse.redirected) {
+            return new Response(networkResponse.body, {
+              status: networkResponse.status,
+              statusText: networkResponse.statusText,
+              headers: networkResponse.headers
+            });
           }
           return networkResponse;
         })
