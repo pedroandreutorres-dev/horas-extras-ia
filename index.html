@@ -66,11 +66,18 @@
           <form id="overtime-form" novalidate>
             <input type="hidden" id="entry-id" />
 
+            <div class="field">
+              <label for="entry-date">
+                <span>Fecha</span>
+                <span class="date-quick-chips" aria-label="Fecha rápida">
+                  <button type="button" id="btn-date-today" class="chip-btn chip-sm active">Hoy</button>
+                  <button type="button" id="btn-date-yesterday" class="chip-btn chip-sm">Ayer</button>
+                </span>
+              </label>
+              <input type="date" id="entry-date" required />
+            </div>
+
             <div class="form-grid-3">
-              <div class="field">
-                <label for="entry-date">Fecha</label>
-                <input type="date" id="entry-date" required />
-              </div>
               <div class="field">
                 <label for="entry-start">Inicio</label>
                 <input type="time" id="entry-start" value="18:00" required />
@@ -79,11 +86,13 @@
                 <label for="entry-end">Fin</label>
                 <input type="time" id="entry-end" required />
               </div>
+              <div class="field">
+                <label for="entry-hours">Horas</label>
+                <input type="number" id="entry-hours" step="0.25" min="0.25" max="24" placeholder="Ej. 2" required />
+              </div>
             </div>
 
             <div class="field">
-              <label for="entry-hours">Horas totales</label>
-              <input type="number" id="entry-hours" step="0.25" min="0.25" max="24" placeholder="Ej. 2 o 1.5" required />
               <div class="quick-chips" aria-label="Toque rápido de horas">
                 <button type="button" class="chip-btn quick-hour-btn" data-hours="0.5">0.5 h</button>
                 <button type="button" class="chip-btn quick-hour-btn" data-hours="1">1 h</button>
@@ -102,11 +111,6 @@
                 <input type="number" id="entry-rate" step="0.01" min="0" placeholder="Vacío si no aplica o es compensable" />
                 <button type="button" id="btn-clear-rate" class="btn btn-secondary btn-sm hidden" style="white-space:nowrap;">Sin precio</button>
               </div>
-            </div>
-
-            <div class="live-total-box">
-              <span>Importe calculado:</span>
-              <span class="live-total-amount" id="live-total-preview">—</span>
             </div>
 
             <div class="field">
@@ -170,11 +174,13 @@
               <div class="kpi-label">Total Horas</div>
               <div class="kpi-value" style="color:var(--text);" id="kpi-total-hours">0 h</div>
               <div class="kpi-sub" id="kpi-hours-split">0 h con precio</div>
+              <div class="kpi-delta hidden" id="kpi-hours-delta"></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Total Ganado</div>
               <div class="kpi-value" style="color:var(--green);" id="kpi-total-earnings">0,00 €</div>
               <div class="kpi-sub" id="kpi-earnings-sub">Solo registros con tarifa</div>
+              <div class="kpi-delta hidden" id="kpi-earnings-delta"></div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">Media por Hora</div>
@@ -191,14 +197,14 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Evolución mensual (Horas vs <span class="currency-symbol">€</span>)</h2>
-                <p class="card-subtitle">Barras de horas trabajadas e importe acumulado por mes</p>
+                <h2 class="card-title" id="main-chart-title">Evolución diaria</h2>
+                <p class="card-subtitle" id="main-chart-subtitle">Horas e importe en el periodo seleccionado</p>
               </div>
               <div class="chart-actions">
-                <button type="button" class="chart-icon-btn btn-chart-download" data-chart-id="chart-monthly" data-chart-title="Evolución mensual" title="Descargar PNG" aria-label="Descargar gráfica mensual como PNG">
+                <button type="button" id="btn-main-chart-dl" class="chart-icon-btn btn-chart-download" data-chart-id="chart-monthly" data-chart-title="Evolución diaria" title="Descargar PNG" aria-label="Descargar gráfica principal como PNG">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
                 </button>
-                <button type="button" class="chart-icon-btn btn-chart-share hidden" data-chart-id="chart-monthly" data-chart-title="Evolución mensual" title="Compartir imagen" aria-label="Compartir gráfica mensual">
+                <button type="button" id="btn-main-chart-share" class="chart-icon-btn btn-chart-share hidden" data-chart-id="chart-monthly" data-chart-title="Evolución diaria" title="Compartir imagen" aria-label="Compartir gráfica principal">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
                 </button>
               </div>
@@ -211,60 +217,39 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Patrón por día de la semana</h2>
-                <p class="card-subtitle">¿Qué días se acumulan más horas extras?</p>
+                <h2 class="card-title" id="sec-chart-title">Patrón por día de la semana</h2>
+                <p class="card-subtitle" id="sec-chart-subtitle">¿Qué días se acumulan más horas extras?</p>
               </div>
               <div class="chart-actions">
-                <button type="button" class="chart-icon-btn btn-chart-download" data-chart-id="chart-weekday" data-chart-title="Patrón por día de la semana" title="Descargar PNG" aria-label="Descargar gráfica por día de la semana como PNG">
+                <button type="button" id="btn-sec-chart-dl" class="chart-icon-btn btn-chart-download" data-chart-id="chart-weekday" data-chart-title="Patrón por día de la semana" title="Descargar PNG" aria-label="Descargar gráfica de desglose como PNG">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
                 </button>
-                <button type="button" class="chart-icon-btn btn-chart-share hidden" data-chart-id="chart-weekday" data-chart-title="Patrón por día de la semana" title="Compartir imagen" aria-label="Compartir gráfica por día de la semana">
+                <button type="button" id="btn-sec-chart-share" class="chart-icon-btn btn-chart-share hidden" data-chart-id="chart-weekday" data-chart-title="Patrón por día de la semana" title="Compartir imagen" aria-label="Compartir gráfica de desglose">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
                 </button>
               </div>
             </div>
-            <div class="chart-wrap">
-              <canvas id="chart-weekday"></canvas>
-            </div>
-          </div>
 
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">Desglose por tipo de hora</h2>
-                <p class="card-subtitle">Distribución entre normal, fin de semana, festivo y nocturna</p>
-              </div>
-              <div class="chart-actions">
-                <button type="button" class="chart-icon-btn btn-chart-download" data-chart-id="chart-type" data-chart-title="Desglose por tipo de hora" title="Descargar PNG" aria-label="Descargar gráfica por tipo de hora como PNG">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
-                </button>
-                <button type="button" class="chart-icon-btn btn-chart-share hidden" data-chart-id="chart-type" data-chart-title="Desglose por tipo de hora" title="Compartir imagen" aria-label="Compartir gráfica por tipo de hora">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
-                </button>
-              </div>
+            <div class="segmented-control" id="sec-chart-tabs" role="tablist" aria-label="Cambiar gráfica de desglose">
+              <button type="button" class="seg-btn active" data-sec="weekday" role="tab" aria-selected="true">Por día</button>
+              <button type="button" class="seg-btn" data-sec="type" role="tab" aria-selected="false">Por tipo</button>
+              <button type="button" class="seg-btn" data-sec="cumulative" role="tab" aria-selected="false">Acumulada</button>
             </div>
-            <div class="chart-wrap">
-              <canvas id="chart-type"></canvas>
-            </div>
-          </div>
 
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">Curva acumulada</h2>
-                <p class="card-subtitle">Progresión acumulada de horas e ingresos en el periodo</p>
-              </div>
-              <div class="chart-actions">
-                <button type="button" class="chart-icon-btn btn-chart-download" data-chart-id="chart-cumulative" data-chart-title="Curva acumulada" title="Descargar PNG" aria-label="Descargar gráfica acumulada como PNG">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
-                </button>
-                <button type="button" class="chart-icon-btn btn-chart-share hidden" data-chart-id="chart-cumulative" data-chart-title="Curva acumulada" title="Compartir imagen" aria-label="Compartir gráfica acumulada">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98"/><path d="M15.41 6.51l-6.82 3.98"/></svg>
-                </button>
+            <div class="sec-chart-panel" data-sec="weekday">
+              <div class="chart-wrap">
+                <canvas id="chart-weekday"></canvas>
               </div>
             </div>
-            <div class="chart-wrap">
-              <canvas id="chart-cumulative"></canvas>
+            <div class="sec-chart-panel hidden" data-sec="type">
+              <div class="chart-wrap">
+                <canvas id="chart-type"></canvas>
+              </div>
+            </div>
+            <div class="sec-chart-panel hidden" data-sec="cumulative">
+              <div class="chart-wrap">
+                <canvas id="chart-cumulative"></canvas>
+              </div>
             </div>
           </div>
         </div>
@@ -289,21 +274,18 @@
             <button type="button" id="btn-clear-chat" class="btn btn-secondary btn-sm">Nueva conversación</button>
           </div>
 
-          <div class="ai-prompts" id="ai-quick-prompts">
-            <button type="button" class="prompt-chip" data-prompt="Hazme un resumen completo y claro de mis horas extras e ingresos de este mes.">Resumen de este mes</button>
-            <button type="button" class="prompt-chip" data-prompt="Compara en una gráfica de barras mis horas extras y mis ingresos mes a mes.">Gráfica mensual horas vs €</button>
-            <button type="button" class="prompt-chip" data-prompt="¿Qué día de la semana hago más horas extras y cuál me sale más rentable? Muéstrame una gráfica.">Día más rentable</button>
-            <button type="button" class="prompt-chip" data-prompt="Analiza picos de trabajo, horas sin precio asignado y dame recomendaciones sobre mi historial.">Análisis y picos</button>
-          </div>
-
-          <div class="card" style="padding:12px;margin-bottom:8px;">
-            <div id="chat-messages" class="chat-messages">
-              <div class="chat-bubble assistant">
-                <div class="chat-markdown">
-                  <p>Hola. Puedes consultarme cualquier cálculo, comparativa o gráfica sobre tus <strong>horas extras registradas</strong>.</p>
-                </div>
+          <div class="chat-stage">
+            <div id="ai-empty-state" class="ai-empty-state">
+              <div class="ai-empty-heading">¿Qué quieres consultar?</div>
+              <p class="ai-empty-sub">Pregunta por cálculos, comparativas o gráficas sobre tus horas extras registradas.</p>
+              <div class="ai-prompts" id="ai-quick-prompts">
+                <button type="button" class="prompt-chip" data-prompt="Hazme un resumen completo y claro de mis horas extras e ingresos de este mes.">Resumen de este mes</button>
+                <button type="button" class="prompt-chip" data-prompt="Compara en una gráfica de barras mis horas extras y mis ingresos mes a mes.">Gráfica mensual horas vs €</button>
+                <button type="button" class="prompt-chip" data-prompt="¿Qué día de la semana hago más horas extras y cuál me sale más rentable? Muéstrame una gráfica.">Día más rentable</button>
+                <button type="button" class="prompt-chip" data-prompt="Analiza picos de trabajo, horas sin precio asignado y dame recomendaciones sobre mi historial.">Análisis y picos</button>
               </div>
             </div>
+            <div id="chat-messages" class="chat-messages"></div>
           </div>
 
           <form id="ai-chat-form" class="chat-input-bar">

@@ -1,4 +1,5 @@
 import {
+  computeDailySeries,
   computeMonthlySeries,
   computeWeekdaySeries,
   computeTypeSeries,
@@ -48,12 +49,15 @@ function getChartLib() {
 }
 
 /**
- * Renderiza o actualiza las 4 gráficas del Dashboard.
+ * Renderiza o actualiza la gráfica principal (diaria o mensual según periodo)
+ * y únicamente la gráfica secundaria activa para evitar lienzos ocultos 0x0.
  */
-export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
+export function updateDashboardCharts(logs, theme = 'light', currency = '€', options = {}) {
   const Chart = getChartLib();
   if (!Chart) return;
 
+  const period = options.period || 'month';
+  const activeSecondary = options.activeSecondary || 'weekday';
   const colors = getThemeColors(theme);
   const commonTooltip = {
     backgroundColor: colors.tooltipBg,
@@ -65,18 +69,19 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
     cornerRadius: 10
   };
 
-  // 1. Gráfica Mensual Mixta (Barras Horas + Línea Ingresos)
+  // 1. Gráfica Principal Adaptativa (Diaria en semana/mes, Mensual en 3m/año/todo)
   const monthlyCanvas = document.getElementById('chart-monthly');
   if (monthlyCanvas) {
     destroyChart('chart-monthly');
-    const monthly = computeMonthlySeries(logs);
-    const hasEarnings = monthly.earnings.some((v) => v > 0);
+    const isDaily = period === 'week' || period === 'month';
+    const series = isDaily ? computeDailySeries(logs, period) : computeMonthlySeries(logs);
+    const hasEarnings = series.earnings.some((v) => v > 0);
 
     const datasets = [
       {
         type: 'bar',
         label: 'Horas',
-        data: monthly.hours,
+        data: series.hours,
         backgroundColor: colors.accentFill,
         borderColor: colors.accent,
         borderWidth: 1,
@@ -89,7 +94,7 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
       datasets.push({
         type: 'line',
         label: `Importe (${currency})`,
-        data: monthly.earnings,
+        data: series.earnings,
         borderColor: colors.green,
         backgroundColor: colors.greenFill,
         borderWidth: 2.2,
@@ -128,7 +133,7 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
       'chart-monthly',
       new Chart(monthlyCanvas, {
         type: 'bar',
-        data: { labels: monthly.labels, datasets },
+        data: { labels: series.labels, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -143,9 +148,9 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
     );
   }
 
-  // 2. Patrón por Día de la Semana
+  // 2. Patrón por Día de la Semana (solo si es la pestaña secundaria activa)
   const weekdayCanvas = document.getElementById('chart-weekday');
-  if (weekdayCanvas) {
+  if (weekdayCanvas && activeSecondary === 'weekday') {
     destroyChart('chart-weekday');
     const weekday = computeWeekdaySeries(logs);
 
@@ -203,7 +208,7 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
 
   // 3. Desglose por Tipo de Hora (Doughnut)
   const typeCanvas = document.getElementById('chart-type');
-  if (typeCanvas) {
+  if (typeCanvas && activeSecondary === 'type') {
     destroyChart('chart-type');
     const byType = computeTypeSeries(logs);
     const nonZeroIndexes = byType.hours
@@ -266,7 +271,7 @@ export function updateDashboardCharts(logs, theme = 'dark', currency = '€') {
 
   // 4. Curva Acumulada
   const cumCanvas = document.getElementById('chart-cumulative');
-  if (cumCanvas) {
+  if (cumCanvas && activeSecondary === 'cumulative') {
     destroyChart('chart-cumulative');
     const cumulative = computeCumulativeSeries(logs);
     const hasEarnings = cumulative.cumulativeEarnings.some((v) => v > 0);

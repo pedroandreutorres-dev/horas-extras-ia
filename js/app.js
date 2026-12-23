@@ -24,9 +24,11 @@ import {
 import {
   TYPE_LABELS,
   formatMonthLabel,
+  formatFullMonthLabel,
   getAvailableMonths,
   filterLogsByPeriod,
   computeKPIs,
+  getPreviousPeriodComparison,
   isValidTimeStr,
   computeHoursBetween,
   addHoursToTime,
@@ -49,6 +51,7 @@ const state = {
   settings: getSettings(),
   activeView: 'view-register',
   dashboardPeriod: 'month',
+  dashboardSecChart: 'weekday',
   editingId: null,
   lastTimeFieldEdited: null,
   startManuallyEdited: false,
@@ -278,24 +281,42 @@ function switchView(targetId) {
 
 // ==================== VISTA 1: REGISTRO E HISTORIAL ====================
 
+function getYesterdayISO() {
+  const dt = new Date();
+  dt.setDate(dt.getDate() - 1);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function syncQuickDateHighlight() {
+  const val = $('entry-date').value;
+  $('btn-date-today').classList.toggle('active', val === getTodayISO());
+  $('btn-date-yesterday').classList.toggle('active', val === getYesterdayISO());
+}
+
 function updateLivePreview() {
   const hours = Number.parseFloat($('entry-hours').value);
   const rateRaw = $('entry-rate').value.trim();
   const rate = rateRaw === '' ? null : Number.parseFloat(rateRaw);
-  const preview = $('live-total-preview');
   const clearRateBtn = $('btn-clear-rate');
+  const submitBtn = $('btn-submit-entry');
   const currency = state.settings.currency || '€';
 
   if (clearRateBtn) {
     clearRateBtn.classList.toggle('hidden', rateRaw === '');
   }
 
-  if (Number.isFinite(hours) && hours > 0 && rate !== null && Number.isFinite(rate) && rate > 0) {
-    preview.textContent = `${formatNumber(hours * rate, 2)} ${currency}`;
-    preview.style.color = 'var(--green)';
+  const verb = state.editingId ? 'Actualizar' : 'Guardar';
+  if (Number.isFinite(hours) && hours > 0 && hours <= 24) {
+    if (rate !== null && Number.isFinite(rate) && rate > 0) {
+      submitBtn.textContent = `${verb} ${formatHours(hours)} h · ${formatNumber(hours * rate, 2)} ${currency}`;
+    } else {
+      submitBtn.textContent = `${verb} ${formatHours(hours)} h`;
+    }
   } else {
-    preview.textContent = '—';
-    preview.style.color = 'var(--text-muted)';
+    submitBtn.textContent = state.editingId ? 'Actualizar registro' : 'Guardar horas';
   }
 }
 
@@ -421,7 +442,7 @@ function resetEntryForm() {
 
   $('edit-banner').classList.add('hidden');
   $('form-title').textContent = 'Apuntar horas';
-  $('btn-submit-entry').textContent = 'Guardar horas';
+  syncQuickDateHighlight();
   syncQuickHourHighlight();
   updateLivePreview();
   updateFormValidity();
@@ -449,7 +470,7 @@ function startEditLog(id) {
 
   $('edit-banner').classList.remove('hidden');
   $('form-title').textContent = 'Editar registro';
-  $('btn-submit-entry').textContent = 'Actualizar registro';
+  syncQuickDateHighlight();
   syncQuickHourHighlight();
   updateLivePreview();
   updateFormValidity();
@@ -519,19 +540,41 @@ function renderLogsList() {
     return;
   }
 
-  container.innerHTML = filtered
-    .map((log) => {
+  const groups = new Map();
+  for (const log of filtered) {
+    const key = (log.date || '').slice(0, 7) || 'otros';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(log);
+  }
+
+  const sectionsHtml = [];
+  for (const [monthKey, items] of groups.entries()) {
+    const kpis = computeKPIs(items);
+    const subtotalEarnings = kpis.totalEarnings > 0
+      ? ` · <span class="subtotal-money">${formatNumber(kpis.totalEarnings, 2)} ${escapeHTML(currency)}</span>`
+      : '';
+    sectionsHtml.push(`
+      <div class="month-group-header">
+        <span>${escapeHTML(formatFullMonthLabel(monthKey))}</span>
+        <span class="month-group-subtotal">${formatHours(kpis.totalHours)} h${subtotalEarnings}</span>
+      </div>`);
+
+    for (const log of items) {
       const hasRate = log.hourlyRate !== null && log.hourlyRate !== undefined && log.hourlyRate > 0;
       const total = hasRate ? log.hours * log.hourlyRate : 0;
       const timeRange = log.endTime ? `${log.startTime} - ${log.endTime}` : `Inicio: ${log.startTime || '--:--'}`;
-      const typeLabel = TYPE_LABELS[log.type] || 'Normal';
-      const safeNote = escapeHTML(log.notes || 'Sin nota');
+      const typeKey = log.type || 'normal';
+      const typeLabel = TYPE_LABELS[typeKey] || 'Normal';
+      const noteText = (log.notes || '').trim();
+      const noteHtml = noteText
+        ? `<span class="log-note" title="${escapeHTML(noteText)}">${escapeHTML(noteText)}</span>`
+        : '';
       const demoBadge = isDemoLog(log)
         ? '<span class="badge">Demo</span>'
         : '';
 
-      return `
-        <article class="log-item" data-id="${escapeHTML(log.id)}">
+      sectionsHtml.push(`
+        <article class="log-item log-type-${escapeHTML(typeKey)}" data-id="${escapeHTML(log.id)}">
           <div class="log-top">
             <div>
               <div class="log-date">${escapeHTML(formatReadableDate(log.date))}</div>
@@ -541,30 +584,64 @@ function renderLogsList() {
               <div class="log-hours">${formatHours(log.hours)} h</div>
               ${hasRate
                 ? `<div class="log-money">${formatNumber(total, 2)} ${escapeHTML(currency)} · ${formatNumber(log.hourlyRate, 2)}${escapeHTML(currency)}/h</div>`
-                : `<div class="log-money no-rate">Sin precio asignado</div>`}
+                : `<div class="log-money no-rate">Sin precio</div>`}
             </div>
           </div>
           <div class="log-bottom">
             <div class="log-note-wrap">
-              <span class="badge badge-${escapeHTML(log.type || 'normal')}">${escapeHTML(typeLabel)}</span>
+              <span class="badge badge-${escapeHTML(typeKey)}">${escapeHTML(typeLabel)}</span>
               ${demoBadge}
-              <span class="log-note" title="${safeNote}">${safeNote}</span>
+              ${noteHtml}
             </div>
             <div class="log-actions">
-              <button type="button" class="btn btn-secondary btn-sm btn-edit-log" data-id="${escapeHTML(log.id)}" aria-label="Editar" title="Editar">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <button type="button" class="log-icon-btn btn-edit-log" data-id="${escapeHTML(log.id)}" aria-label="Editar" title="Editar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
               </button>
-              <button type="button" class="btn btn-danger btn-sm btn-delete-log" data-id="${escapeHTML(log.id)}" aria-label="Borrar" title="Borrar">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              <button type="button" class="log-icon-btn delete btn-delete-log" data-id="${escapeHTML(log.id)}" aria-label="Borrar" title="Borrar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
               </button>
             </div>
           </div>
-        </article>`;
-    })
-    .join('');
+        </article>`);
+    }
+  }
+
+  container.innerHTML = sectionsHtml.join('');
 }
 
 // ==================== VISTA 2: DASHBOARD ====================
+
+const SECONDARY_CHART_META = {
+  weekday: {
+    id: 'chart-weekday',
+    title: 'Patrón por día de la semana',
+    subtitle: '¿Qué días se acumulan más horas extras?'
+  },
+  type: {
+    id: 'chart-type',
+    title: 'Desglose por tipo de hora',
+    subtitle: 'Distribución entre normal, fin de semana, festivo y nocturna'
+  },
+  cumulative: {
+    id: 'chart-cumulative',
+    title: 'Curva acumulada',
+    subtitle: 'Progresión acumulada de horas e ingresos en el periodo'
+  }
+};
+
+function renderKpiDelta(el, delta, unitLabel, compareLabel, decimals = 2) {
+  if (!el) return;
+  if (delta === null || delta === undefined) {
+    el.className = 'kpi-delta hidden';
+    el.textContent = '';
+    return;
+  }
+  const sign = delta > 0 ? '+' : '';
+  const formatted = decimals === 0 ? `${Math.round(delta)}` : formatHours(delta);
+  const valText = unitLabel === 'h' ? `${sign}${formatted} h` : `${sign}${formatNumber(delta, decimals)} ${unitLabel}`;
+  el.textContent = `${valText} ${compareLabel}`;
+  el.className = `kpi-delta${delta > 0 ? ' positive' : delta < 0 ? ' negative' : ''}`;
+}
 
 function renderDashboard() {
   const currency = state.settings.currency || '€';
@@ -583,16 +660,19 @@ function renderDashboard() {
   contentEl.classList.remove('hidden');
 
   const kpis = computeKPIs(filtered);
+  const cmp = getPreviousPeriodComparison(state.logs, state.dashboardPeriod);
 
   $('kpi-total-hours').textContent = `${formatHours(kpis.totalHours)} h`;
   $('kpi-hours-split').textContent =
     kpis.unpaidHours > 0
       ? `${formatHours(kpis.paidHours)} h con tarifa · ${formatHours(kpis.unpaidHours)} h sin precio`
       : `${formatHours(kpis.paidHours)} h con tarifa`;
+  renderKpiDelta($('kpi-hours-delta'), cmp ? cmp.hoursDelta : null, 'h', cmp?.label || '');
 
   $('kpi-total-earnings').textContent = `${formatNumber(kpis.totalEarnings, 2)} ${currency}`;
   $('kpi-earnings-sub').textContent =
     kpis.paidHours > 0 ? `Sobre ${formatHours(kpis.paidHours)} h remuneradas` : 'Sin tarifas registradas';
+  renderKpiDelta($('kpi-earnings-delta'), cmp ? cmp.earningsDelta : null, currency, cmp?.label || '', 2);
 
   $('kpi-avg-rate').textContent =
     kpis.avgHourlyRate > 0 ? `${formatNumber(kpis.avgHourlyRate, 2)} ${currency}` : '—';
@@ -600,7 +680,43 @@ function renderDashboard() {
   $('kpi-total-days').textContent = `${kpis.totalDays}`;
   $('kpi-total-sessions').textContent = `${kpis.totalSessions} ${kpis.totalSessions === 1 ? 'registro' : 'registros'}`;
 
-  updateDashboardCharts(filtered, state.settings.theme, currency);
+  // 3A: Título y metadatos adaptativos de la gráfica principal
+  const isDaily = state.dashboardPeriod === 'week' || state.dashboardPeriod === 'month';
+  const mainTitle = isDaily ? 'Evolución diaria' : 'Evolución mensual';
+  const mainSub = state.dashboardPeriod === 'week'
+    ? 'Horas e importe por día de esta semana'
+    : state.dashboardPeriod === 'month'
+      ? 'Días con actividad en el mes actual'
+      : 'Barras de horas e importe acumulado por mes';
+  $('main-chart-title').textContent = mainTitle;
+  $('main-chart-subtitle').textContent = mainSub;
+  $('btn-main-chart-dl').dataset.chartTitle = mainTitle;
+  $('btn-main-chart-share').dataset.chartTitle = mainTitle;
+
+  // 3B: Sincronizar pestaña secundaria activa y botones de descarga/compartir
+  const activeSec = SECONDARY_CHART_META[state.dashboardSecChart] ? state.dashboardSecChart : 'weekday';
+  state.dashboardSecChart = activeSec;
+  const secMeta = SECONDARY_CHART_META[activeSec];
+  $('sec-chart-title').textContent = secMeta.title;
+  $('sec-chart-subtitle').textContent = secMeta.subtitle;
+  $('btn-sec-chart-dl').dataset.chartId = secMeta.id;
+  $('btn-sec-chart-dl').dataset.chartTitle = secMeta.title;
+  $('btn-sec-chart-share').dataset.chartId = secMeta.id;
+  $('btn-sec-chart-share').dataset.chartTitle = secMeta.title;
+
+  document.querySelectorAll('#sec-chart-tabs .seg-btn').forEach((btn) => {
+    const isActive = btn.dataset.sec === activeSec;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+  document.querySelectorAll('.sec-chart-panel').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.dataset.sec !== activeSec);
+  });
+
+  updateDashboardCharts(filtered, state.settings.theme, currency, {
+    period: state.dashboardPeriod,
+    activeSecondary: activeSec
+  });
 }
 
 // ==================== VISTA 3: ASISTENTE IA ====================
@@ -616,29 +732,29 @@ function refreshAIStatusBanner() {
   $('ai-memory-count').textContent = String(completedTurns);
 }
 
-function getWelcomeChatHTML() {
-  return `
-    <div class="chat-bubble assistant">
-      <div class="chat-markdown">
-        <p>Hola. Puedes consultarme cualquier cálculo, comparativa o gráfica sobre tus <strong>horas extras registradas</strong>.</p>
-      </div>
-    </div>`;
+function syncChatEmptyState() {
+  const emptyState = $('ai-empty-state');
+  const container = $('chat-messages');
+  if (!emptyState || !container) return;
+  const hasMessages = container.children.length > 0;
+  emptyState.classList.toggle('hidden', hasMessages);
 }
 
 function restoreChatHistoryUI() {
   const container = $('chat-messages');
-  container.innerHTML = getWelcomeChatHTML();
-  if (!state.chatHistory || state.chatHistory.length === 0) return;
-
-  for (const msg of state.chatHistory) {
-    appendChatBubble({
-      role: msg.role === 'user' ? 'user' : 'assistant',
-      text: msg.text,
-      highlights: msg.highlights || [],
-      chart: msg.chart || null,
-      fallbackInfo: msg.fallbackInfo || null
-    });
+  container.innerHTML = '';
+  if (state.chatHistory && state.chatHistory.length > 0) {
+    for (const msg of state.chatHistory) {
+      appendChatBubble({
+        role: msg.role === 'user' ? 'user' : 'assistant',
+        text: msg.text,
+        highlights: msg.highlights || [],
+        chart: msg.chart || null,
+        fallbackInfo: msg.fallbackInfo || null
+      });
+    }
   }
+  syncChatEmptyState();
 }
 
 function slugifyFilename(text) {
@@ -810,6 +926,7 @@ async function handleSendAIChat(questionText) {
   sendBtn.disabled = true;
 
   appendChatBubble({ role: 'user', text: question });
+  syncChatEmptyState();
   const loadingBubble = appendChatBubble({ role: 'assistant', isLoading: true });
 
   try {
@@ -1004,8 +1121,21 @@ function bindEvents() {
   });
 
   // Formulario de horas extras
-  $('entry-date').addEventListener('input', updateFormValidity);
-  $('entry-date').addEventListener('change', updateFormValidity);
+  const handleDateChange = () => {
+    syncQuickDateHighlight();
+    updateFormValidity();
+  };
+  $('entry-date').addEventListener('input', handleDateChange);
+  $('entry-date').addEventListener('change', handleDateChange);
+
+  $('btn-date-today').addEventListener('click', () => {
+    $('entry-date').value = getTodayISO();
+    handleDateChange();
+  });
+  $('btn-date-yesterday').addEventListener('click', () => {
+    $('entry-date').value = getYesterdayISO();
+    handleDateChange();
+  });
 
   $('entry-start').addEventListener('input', handleStartTimeChange);
   $('entry-start').addEventListener('change', handleStartTimeChange);
@@ -1091,13 +1221,20 @@ function bindEvents() {
     }
   });
 
-  // Dashboard periodos y exportación de gráficas
+  // Dashboard periodos, selector segmentado y exportación de gráficas
   document.querySelectorAll('#dashboard-periods .period-pill').forEach((pill) => {
     pill.addEventListener('click', () => {
       state.dashboardPeriod = pill.dataset.period;
       document.querySelectorAll('#dashboard-periods .period-pill').forEach((p) => {
         p.classList.toggle('active', p === pill);
       });
+      renderDashboard();
+    });
+  });
+
+  document.querySelectorAll('#sec-chart-tabs .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.dashboardSecChart = btn.dataset.sec;
       renderDashboard();
     });
   });

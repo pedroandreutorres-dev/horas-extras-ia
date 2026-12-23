@@ -3,6 +3,11 @@ const MONTH_NAMES_ES = [
   'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'
 ];
 
+const FULL_MONTH_NAMES_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+
 export const WEEKDAY_NAMES_ES = [
   'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'
 ];
@@ -177,6 +182,13 @@ export function formatMonthLabel(monthKey) {
   return `${MONTH_NAMES_ES[idx] || month} ${year.slice(2)}`;
 }
 
+export function formatFullMonthLabel(monthKey) {
+  if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return monthKey;
+  const [year, month] = monthKey.split('-');
+  const idx = Number.parseInt(month, 10) - 1;
+  return `${FULL_MONTH_NAMES_ES[idx] || month} ${year}`;
+}
+
 /**
  * Devuelve la lista de meses únicos YYYY-MM presentes en los registros (más reciente primero).
  */
@@ -284,6 +296,115 @@ export function computeKPIs(logs) {
     avgHourlyRate: round2(avgHourlyRate),
     totalDays: uniqueDays.size,
     totalSessions: logs.length
+  };
+}
+
+/**
+ * Agrupa horas, importe y sesiones por día.
+ * - Si period === 'week', devuelve los 7 días exactos (Lun..Dom) de la semana de refDate.
+ * - Si period === 'month' (u otro), agrupa los días con registros ordenados cronológicamente.
+ */
+export function computeDailySeries(logs, period = 'month', refDate = new Date()) {
+  const buckets = new Map();
+
+  for (const log of logs) {
+    if (!log?.date) continue;
+    if (!buckets.has(log.date)) {
+      buckets.set(log.date, { hours: 0, earnings: 0, count: 0 });
+    }
+    const bucket = buckets.get(log.date);
+    const hours = Number(log.hours) || 0;
+    const rate = log.hourlyRate !== null && log.hourlyRate !== undefined ? Number(log.hourlyRate) : null;
+
+    bucket.hours += hours;
+    bucket.count += 1;
+    if (rate !== null && rate > 0) {
+      bucket.earnings += hours * rate;
+    }
+  }
+
+  if (period === 'week') {
+    const { startDate } = getWeekBoundsLocal(refDate);
+    const startDt = toLocalDateObj(startDate);
+    const keys = [];
+    const labels = [];
+    const hours = [];
+    const earnings = [];
+    const counts = [];
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + i);
+      const key = formatLocalISO(d);
+      const b = buckets.get(key) || { hours: 0, earnings: 0, count: 0 };
+      keys.push(key);
+      labels.push(WEEKDAY_NAMES_ES[i].slice(0, 3));
+      hours.push(round2(b.hours));
+      earnings.push(round2(b.earnings));
+      counts.push(b.count);
+    }
+
+    return { keys, labels, hours, earnings, counts };
+  }
+
+  const sortedKeys = Array.from(buckets.keys()).sort((a, b) => a.localeCompare(b));
+  return {
+    keys: sortedKeys,
+    labels: sortedKeys.map((k) => {
+      const [, m, day] = k.split('-');
+      const mIdx = Number.parseInt(m, 10) - 1;
+      return `${Number.parseInt(day, 10)} ${MONTH_NAMES_ES[mIdx] || m}`;
+    }),
+    hours: sortedKeys.map((k) => round2(buckets.get(k).hours)),
+    earnings: sortedKeys.map((k) => round2(buckets.get(k).earnings)),
+    counts: sortedKeys.map((k) => buckets.get(k).count)
+  };
+}
+
+/**
+ * Compara el periodo seleccionado frente al periodo inmediatamente anterior.
+ * Devuelve null si es 'all' o si no hay registros previos con los que comparar.
+ */
+export function getPreviousPeriodComparison(allLogs, period, refDate = new Date()) {
+  if (!Array.isArray(allLogs) || allLogs.length === 0 || !period || period === 'all') {
+    return null;
+  }
+
+  const now = toLocalDateObj(refDate);
+  let prevLogs = [];
+  let label = '';
+
+  if (period === 'week') {
+    prevLogs = filterLogsByPeriod(allLogs, 'prevWeek', '', now);
+    label = 'vs sem. ant.';
+  } else if (period === 'month') {
+    const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevKey = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+    prevLogs = filterLogsByPeriod(allLogs, prevKey, '', now);
+    label = 'vs mes ant.';
+  } else if (period === '3months') {
+    const prevStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    const prevEnd = new Date(now.getFullYear(), now.getMonth() - 2, 0);
+    prevLogs = filterLogsByDateRange(allLogs, formatLocalISO(prevStart), formatLocalISO(prevEnd));
+    label = 'vs 3m ant.';
+  } else if (period === 'year') {
+    const prevYearPrefix = `${now.getFullYear() - 1}-`;
+    prevLogs = allLogs.filter((l) => l?.date?.startsWith(prevYearPrefix));
+    label = 'vs año ant.';
+  } else {
+    return null;
+  }
+
+  if (prevLogs.length === 0) return null;
+
+  const currentLogs = filterLogsByPeriod(allLogs, period, '', now);
+  const currKpis = computeKPIs(currentLogs);
+  const prevKpis = computeKPIs(prevLogs);
+
+  return {
+    hoursDelta: round2(currKpis.totalHours - prevKpis.totalHours),
+    earningsDelta: round2(currKpis.totalEarnings - prevKpis.totalEarnings),
+    label,
+    prevSessions: prevKpis.totalSessions
   };
 }
 
