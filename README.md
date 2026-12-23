@@ -2,6 +2,7 @@
 
 PWA (**Android-First**, arquitectura **Local-First**) para apuntar horas extras, analizar estadísticas y consultar tus registros con **Google Gemini** sin depender de servidores propios.
 
+![Version](https://img.shields.io/badge/Version-0.14%20beta-d97706?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-Android%20Installable-38bdf8?style=flat-square)
 ![Vanilla JS](https://img.shields.io/badge/JavaScript-ES6%20Modules-f7df1e?style=flat-square)
 ![IndexedDB](https://img.shields.io/badge/Database-IndexedDB%20Persistent-34d399?style=flat-square)

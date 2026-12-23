@@ -1,4 +1,4 @@
-const CACHE_NAME = 'horas-extras-v14';
+const CACHE_NAME = 'horas-extras-v0.14-beta';
 
 const APP_SHELL_ASSETS = [
   './',

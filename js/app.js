@@ -46,6 +46,8 @@ import {
   sanitizeErrorMessage
 } from './llm.js';
 
+const APP_VERSION = 'v0.14 beta';
+
 const state = {
   logs: [],
   settings: getSettings(),
@@ -1482,6 +1484,8 @@ function bindEvents() {
 
 async function init() {
   applyTheme(state.settings.theme);
+  const versionEl = $('app-version-label');
+  if (versionEl) versionEl.textContent = APP_VERSION;
   updateCurrencySymbols();
   resetEntryForm();
   bindEvents();
